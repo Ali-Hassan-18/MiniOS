@@ -1,0 +1,35 @@
+=== Kernel Release (uname -r) ===
+7.0.0-43-generic
+
+=== Probe Parent PID: 26 ===
+=== Process Snapshot (ps -eo pid,ni,pri,stat,comm) ===
+PID  NI PRI STAT COMMAND
+      1   0  19 Sl   exe
+     25   0  19 Ss+  bash
+     26   0  19 S+   python3
+     27   0  19 R+   python3
+     28   5  14 RN+  python3
+     29  10   9 RN+  python3
+     30   0  19 S+   python3
+     31   5  14 SN+  python3
+     32  10   9 SN+  python3
+     34   0  19 R+   ps
+
+=== Process Tree (pstree -p) ===
+exe(1)-+-bash(25)---python3(26)-+-pstree(35)
+       |                        |-python3(27)
+       |                        |-python3(28)
+       |                        |-python3(29)
+       |                        |-python3(30)
+       |                        |-python3(31)
+       |                        `-python3(32)
+       |-{exe}(13)
+       |-{exe}(14)
+       |-{exe}(15)
+       |-{exe}(16)
+       |-{exe}(17)
+       |-{exe}(18)
+       |-{exe}(20)
+       |-{exe}(21)
+       |-{exe}(22)
+       `-{exe}(23)
