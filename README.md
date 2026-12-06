@@ -9,13 +9,11 @@
 
 ## Team Members & Work Distribution (3 Members)
 
-> Fill in the `[Name / Roll No]` placeholders below before submitting the final `README.md` and `REPORT.pdf`.
-
 | Role | Member Name / Roll No | Assigned Modules & Files | Share | Verification Ownership |
 | :--- | :--- | :--- | :---: | :--- |
-| **Team Lead** | `Ali-Hassan-18 (ah282672@gmail.com)` | Architecture & Core Kernel ([`errors.py`](file:///media/emperor/New%20Volume/University/Fifth%20Semester/Operating%20System/Lab/Project/MiniOS/minios/errors.py), [`kernel.py`](file:///media/emperor/New%20Volume/University/Fifth%20Semester/Operating%20System/Lab/Project/MiniOS/minios/kernel.py), [`shell.py`](file:///media/emperor/New%20Volume/University/Fifth%20Semester/Operating%20System/Lab/Project/MiniOS/minios/shell.py), [`__main__.py`](file:///media/emperor/New%20Volume/University/Fifth%20Semester/Operating%20System/Lab/Project/MiniOS/minios/__main__.py)), **M0** ([`pcb.py`](file:///media/emperor/New%20Volume/University/Fifth%20Semester/Operating%20System/Lab/Project/MiniOS/minios/pcb.py)), **M1** ([`scheduler.py`](file:///media/emperor/New%20Volume/University/Fifth%20Semester/Operating%20System/Lab/Project/MiniOS/minios/scheduler.py)), Documentation & Progress Report | ~35% | `test_m0_pcb.py`, `test_m0_shell.py`, `test_m1_scheduler.py`, `test_integration.py` |
-| **Member 2** | `[Member 2 Name / Roll No]` | **M2** Real-Thread Synchronization Lab ([`sync_lab.py`](file:///media/emperor/New%20Volume/University/Fifth%20Semester/Operating%20System/Lab/Project/MiniOS/minios/sync_lab.py)) & **M3** Deadlock Avoidance/Detection ([`banker.py`](file:///media/emperor/New%20Volume/University/Fifth%20Semester/Operating%20System/Lab/Project/MiniOS/minios/banker.py), [`workloads/bankers.txt`](file:///media/emperor/New%20Volume/University/Fifth%20Semester/Operating%20System/Lab/Project/MiniOS/workloads/bankers.txt)) | ~32% | `test_m2_sync.py`, `test_m3_banker.py` |
-| **Member 3** | `[Member 3 Name / Roll No]` | **M4** Memory & Virtual Memory ([`memory.py`](file:///media/emperor/New%20Volume/University/Fifth%20Semester/Operating%20System/Lab/Project/MiniOS/minios/memory.py)), **M5** Linux `/proc` Probe ([`probe.py`](file:///media/emperor/New%20Volume/University/Fifth%20Semester/Operating%20System/Lab/Project/MiniOS/minios/probe.py)), **M6** Benchmarking & Analysis ([`bench.py`](file:///media/emperor/New%20Volume/University/Fifth%20Semester/Operating%20System/Lab/Project/MiniOS/minios/bench.py), [`analysis.py`](file:///media/emperor/New%20Volume/University/Fifth%20Semester/Operating%20System/Lab/Project/MiniOS/analysis.py)) | ~33% | `test_m4_memory.py`, `test_m5_probe.py`, `test_m6_bench.py` |
+| **Team Lead** | `Muhammad Ali Hassan (242852)` *(GitHub: `Ali-Hassan-18`, `ah282672@gmail.com`)* | Architecture & Core Kernel ([`errors.py`](file:///media/emperor/New%20Volume/University/Fifth%20Semester/Operating%20System/Lab/Project/MiniOS/minios/errors.py), [`kernel.py`](file:///media/emperor/New%20Volume/University/Fifth%20Semester/Operating%20System/Lab/Project/MiniOS/minios/kernel.py), [`shell.py`](file:///media/emperor/New%20Volume/University/Fifth%20Semester/Operating%20System/Lab/Project/MiniOS/minios/shell.py), [`__main__.py`](file:///media/emperor/New%20Volume/University/Fifth%20Semester/Operating%20System/Lab/Project/MiniOS/minios/__main__.py)), **M0** ([`pcb.py`](file:///media/emperor/New%20Volume/University/Fifth%20Semester/Operating%20System/Lab/Project/MiniOS/minios/pcb.py)), **M1** ([`scheduler.py`](file:///media/emperor/New%20Volume/University/Fifth%20Semester/Operating%20System/Lab/Project/MiniOS/minios/scheduler.py)), Documentation & Reports | ~35% | `test_m0_pcb.py`, `test_m0_shell.py`, `test_m1_scheduler.py`, `test_integration.py` |
+| **Member 2** | `Ayesha Saleh (242893)` | **M2** Real-Thread Synchronization Lab ([`sync_lab.py`](file:///media/emperor/New%20Volume/University/Fifth%20Semester/Operating%20System/Lab/Project/MiniOS/minios/sync_lab.py)) & **M3** Deadlock Avoidance/Detection ([`banker.py`](file:///media/emperor/New%20Volume/University/Fifth%20Semester/Operating%20System/Lab/Project/MiniOS/minios/banker.py), [`workloads/bankers.txt`](file:///media/emperor/New%20Volume/University/Fifth%20Semester/Operating%20System/Lab/Project/MiniOS/workloads/bankers.txt)) | ~32% | `test_m2_sync.py`, `test_m3_banker.py` |
+| **Member 3** | `Ibrahim Asad Khan (242879)` | **M4** Memory & Virtual Memory ([`memory.py`](file:///media/emperor/New%20Volume/University/Fifth%20Semester/Operating%20System/Lab/Project/MiniOS/minios/memory.py)), **M5** Linux `/proc` Probe ([`probe.py`](file:///media/emperor/New%20Volume/University/Fifth%20Semester/Operating%20System/Lab/Project/MiniOS/minios/probe.py)), **M6** Benchmarking & Analysis ([`bench.py`](file:///media/emperor/New%20Volume/University/Fifth%20Semester/Operating%20System/Lab/Project/MiniOS/minios/bench.py), [`analysis.py`](file:///media/emperor/New%20Volume/University/Fifth%20Semester/Operating%20System/Lab/Project/MiniOS/analysis.py)) | ~33% | `test_m4_memory.py`, `test_m5_probe.py`, `test_m6_bench.py` |
 
 ---
 
@@ -43,13 +41,15 @@ MiniOS/
 ├── results/
 │   ├── bench.csv         # Generated M6 benchmark dataset (300 rows)
 │   ├── probe.csv         # Generated M5 Linux kernel probe telemetry (6 rows)
-│   └── system.txt        # Captured uname -r, ps, and pstree -p snapshot
+│   ├── system.txt        # Captured uname -r, ps, and pstree -p snapshot
+│   └── plots/            # Generated M6 matplotlib PNG plots (avg_wt_by_algo, rr_quantum_sweep, metrics_tradeoff)
 ├── tests/                # 9 unittest modules (87 automated tests)
 ├── .gitignore            # Ignores __pycache__/, *.pyc, virtualenvs
 ├── README.md             # Usage guide, team distribution, command reference, test guide, limitations
 ├── changes.md            # Architectural & implementation changes vs. plan and manual
 ├── explanation_of_features.md  # Deep-dive OS theory, line-by-line code guide, and modification playbook
-└── PROGRESS_REPORT.pdf   # Formal academic progress report (verified against international standards)
+├── PROGRESS_REPORT.pdf   # Formal academic progress report (verified against international standards)
+└── REPORT.pdf            # Final 6-page technical project report (Air University format)
 ```
 
 ---
