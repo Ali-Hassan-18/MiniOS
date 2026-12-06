@@ -44,6 +44,16 @@ MiniOS/
 │   ├── probe.csv         # Generated M5 Linux kernel probe telemetry (6 rows)
 │   ├── system.txt        # Captured uname -r, ps, and pstree -p snapshot
 │   └── plots/            # Generated M6 matplotlib PNG plots (avg_wt_by_algo, rr_quantum_sweep, metrics_tradeoff)
+├── tests/                # 87 automated unittest cases across 9 test files (M0–M6 + integration)
+│   ├── test_m0_pcb.py
+│   ├── test_m0_shell.py
+│   ├── test_m1_scheduler.py
+│   ├── test_m2_sync.py
+│   ├── test_m3_banker.py
+│   ├── test_m4_memory.py
+│   ├── test_m5_probe.py
+│   ├── test_m6_bench.py
+│   └── test_integration.py
 ├── .gitignore            # Ignores __pycache__/, *.pyc, virtualenvs
 ├── README.md             # Usage guide, team distribution, command reference, test guide, limitations
 ├── changes.md            # Architectural & implementation changes vs. plan and manual
@@ -86,6 +96,11 @@ python3 -m minios probe --compare-cores
 python3 -m minios bench --seeds 10 --processes 50 --seed 0
 python3 analysis.py --dry-run   # Pure stdlib stats, 95% CIs, Little's Law, recommendations
 python3 analysis.py             # Generates PNG charts in results/plots/
+```
+
+### 6. Automated Test Suite (87 Tests)
+```bash
+python3 -m unittest discover -s tests -p "test_*.py" -v
 ```
 
 ---
