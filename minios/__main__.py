@@ -8,15 +8,21 @@ from pathlib import Path
 from typing import Sequence
 
 from minios.kernel import MiniOSKernel
+from minios.menu import MiniOSMenu
 from minios.shell import MiniOSShell
 
 
 def _build_parser() -> argparse.ArgumentParser:
-    """Build argument parser supporting --script, --seed, probe, and bench."""
+    """Build argument parser supporting interactive menu, --shell, --script, --seed, probe, and bench."""
     # Lecture 2 (Ch. 2): CLI Argument & Subcommand Routing
     parser = argparse.ArgumentParser(
         prog="python3 -m minios",
-        description="MiniOS Interactive Kernel Simulator & CLI",
+        description="MiniOS Interactive Kernel Simulator & Unified Control Panel",
+    )
+    parser.add_argument(
+        "--shell",
+        action="store_true",
+        help="Start directly in the classic typed 'minios>' command shell",
     )
     parser.add_argument(
         "--script",
@@ -139,7 +145,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         shell.run_script(args.script)
         return 0 if script_exists else 1
 
-    return shell.run_interactive()
+    if args.shell:
+        return shell.run_interactive()
+
+    return MiniOSMenu(kernel=kernel).run()
 
 
 if __name__ == "__main__":

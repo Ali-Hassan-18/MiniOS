@@ -23,9 +23,10 @@
 MiniOS/
 ├── minios/
 │   ├── __init__.py       # Core package exports (CommandResult, MiniOSError, PCB, ProcessState, ProcessTable)
-│   ├── __main__.py       # CLI entry point: REPL, --script, --seed, probe, bench
+│   ├── __main__.py       # CLI entry point: Unified Menu (default), --shell, --script, --seed, probe, bench
 │   ├── errors.py         # MiniOSError and CommandResult (C6 error formatting)
 │   ├── kernel.py         # MiniOSKernel subsystem registry and 24-command dispatcher
+│   ├── menu.py           # Unified interactive menu-driven terminal loop across M0–M6
 │   ├── shell.py          # Crash-proof MiniOSShell REPL and script runner
 │   ├── pcb.py            # ProcessState, PCB, ProcessTable, CSV loader, fork tree, log
 │   ├── scheduler.py      # Discrete-tick CPU scheduler (FCFS, SJF, SRTF, RR, Priority, MLFQ, --animate)
@@ -43,7 +44,6 @@ MiniOS/
 │   ├── probe.csv         # Generated M5 Linux kernel probe telemetry (6 rows)
 │   ├── system.txt        # Captured uname -r, ps, and pstree -p snapshot
 │   └── plots/            # Generated M6 matplotlib PNG plots (avg_wt_by_algo, rr_quantum_sweep, metrics_tradeoff)
-├── tests/                # 9 unittest modules (87 automated tests)
 ├── .gitignore            # Ignores __pycache__/, *.pyc, virtualenvs
 ├── README.md             # Usage guide, team distribution, command reference, test guide, limitations
 ├── changes.md            # Architectural & implementation changes vs. plan and manual
@@ -56,18 +56,24 @@ MiniOS/
 
 ## Quick Start & How to Run
 
-### 1. Interactive Shell Mode
+### 1. Unified Interactive Menu (Default)
+Run one command to open the interactive control panel with numbered menus for every module (M0–M6) plus the classic shell:
 ```bash
 python3 -m minios
 ```
 
-### 2. Scripted Execution & Seeded Mode
+### 2. Classic Typed Shell (`minios> ` REPL)
+```bash
+python3 -m minios --shell
+```
+
+### 3. Scripted Execution & Seeded Mode
 Run a batch script of MiniOS commands (blank lines and `#` comments are ignored) and exit cleanly:
 ```bash
 python3 -m minios --script commands.txt --seed 42
 ```
 
-### 3. M5 Linux Kernel Probe
+### 4. M5 Linux Kernel Probe
 Run the live Linux `/proc` & CFS experiment (writes `results/probe.csv` and `results/system.txt`):
 ```bash
 python3 -m minios probe
@@ -75,142 +81,30 @@ python3 -m minios probe --no-pin --duration 2.0 --policy SCHED_BATCH
 python3 -m minios probe --compare-cores
 ```
 
-### 4. M6 Benchmarking & Statistical Analysis
+### 5. M6 Benchmarking & Statistical Analysis
 ```bash
 python3 -m minios bench --seeds 10 --processes 50 --seed 0
 python3 analysis.py --dry-run   # Pure stdlib stats, 95% CIs, Little's Law, recommendations
-python3 analysis.py             # Generates PNG charts in results/plots/ (requires pandas & matplotlib)
+python3 analysis.py             # Generates PNG charts in results/plots/
 ```
 
 ---
 
-## How to Test Every Component
+## How to Test Every Component Interactively
 
-### Automated Test Suite (All Components)
-Run all **87 automated tests** across all 9 test modules (zero external packages required):
+Launch the unified terminal:
 ```bash
-python3 -m unittest discover -s tests -p "test_*.py" -v
+python3 -m minios
 ```
+Select each numbered module from the main menu to test all features in a loop (press `Enter` to accept built-in defaults, or `[8]` anytime for typed `minios> ` commands):
 
-### Component-by-Component Unit & Interactive Verification
-
-1. **M0 — Shell, Process Table & Error Handling**
-   - Automated:
-     ```bash
-     python3 -m unittest tests/test_m0_pcb.py tests/test_m0_shell.py -v
-     ```
-   - Interactive REPL check (`python3 -m minios`):
-     ```text
-     load workloads/sample.csv
-     ps
-     spawn Worker 2 4 1
-     fork 5
-     ps --tree
-     kill 6
-     log
-     bad_command
-     spawn "unclosed
-     reset
-     ```
-     *Expected*: `ps` shows `PID NAME STATE ARRIVAL BURST REMAINING PRIORITY FIRST_RUN FINISH PPID`; `ps --tree` renders ASCII branches; invalid commands print `ERR <code>: <message>` without crashing.
-
-2. **M1 — Discrete CPU Scheduler (`fcfs`, `sjf`, `srtf`, `rr`, `priority`, `mlfq`, `--animate`)**
-   - Automated:
-     ```bash
-     python3 -m unittest tests/test_m1_scheduler.py -v
-     ```
-   - Interactive REPL check:
-     ```text
-     load workloads/sample.csv
-     sched fcfs
-     sched sjf
-     sched srtf
-     sched rr 4
-     sched priority --preempt --aging
-     sched mlfq
-     sched rr 4 --animate
-     ```
-     *Expected*: `fcfs` prints `AVG_WT=5.75 AVG_TAT=11.25 AVG_RT=5.75 CPU_UTIL=100.00% THROUGHPUT=0.18 SWITCHES=3`; `sjf` prints `5.25/10.75/5.25/3`; `srtf` prints `5.00/10.50/4.25/4`; `rr 4` prints `9.25/14.75/4.00/6`.
-
-3. **M2 — Real-Thread Synchronization Lab**
-   - Automated:
-     ```bash
-     python3 -m unittest tests/test_m2_sync.py -v
-     ```
-   - Interactive REPL check:
-     ```text
-     sync bounded-buffer 2 1.0
-     sync race
-     sync philosophers 5 1.0
-     sync philosophers 5 1.0 --deadlock
-     sync readers-writers 5 1.0
-     ```
-     *Expected*: `bounded-buffer` reports `Max Buffer Occupancy: 5/5 | Violations: 0`; `race` shows lost updates without lock vs. `2,000,000` with lock (`0` lost); `philosophers` shows every philosopher eats (`YES`); `--deadlock` detects and prints `Wait-For Cycle: P0 -> P1 -> ... -> P0`.
-
-4. **M3 — Deadlock Avoidance & Detection (Banker's Algorithm)**
-   - Automated:
-     ```bash
-     python3 -m unittest tests/test_m3_banker.py -v
-     ```
-   - Interactive REPL check:
-     ```text
-     bankers workloads/bankers.txt
-     request 1 1 0 2
-     request 4 9 0 0
-     request 0 3 3 0
-     request 0 0 2 0
-     detect
-     ```
-     *Expected*: `SAFE: <P1,P3,P4,P0,P2>`; requests print `GRANTED`, `DENIED (exceeds need)`, `DENIED (insufficient available)`, and `DENIED (unsafe state)`.
-
-5. **M4 — Memory & Virtual Memory Management**
-   - Automated:
-     ```bash
-     python3 -m unittest tests/test_m4_memory.py -v
-     ```
-   - Interactive REPL check:
-     ```text
-     mem init 1000
-     malloc 1 200 first
-     malloc 2 300 first
-     free 1
-     malloc 3 150 best
-     mem
-     pagesize 4096
-     pagetable 1 5 2 7 1
-     translate 1 9000 --tlb
-     translate 1 16400 --tlb
-     translate 1 9000 --tlb
-     tlb
-     pagerep lru 3 7 0 1 2 0 3 0 4 2 3 0 3 2
-     pagerep belady
-     ```
-     *Expected*: `translate 1 9000` outputs `PAGE=2 OFFSET=808 FRAME=7 PHYSICAL=29480`; `translate 1 16400` outputs `INVALID: page beyond page table`; `pagerep belady` shows `9` faults (3 frames) vs. `10` faults (4 frames).
-
-6. **M5 — Ubuntu Linux Kernel Probe**
-   - Automated:
-     ```bash
-     python3 -m unittest tests/test_m5_probe.py -v
-     ```
-   - CLI check:
-     ```bash
-     python3 -m minios probe
-     cat results/probe.csv
-     head -n 25 results/system.txt
-     ```
-     *Expected*: 6 rows (`cpu`/`io` x `nice` 0/5/10 pinned to core `0`), higher `nonvoluntary_ctxt_switches` on CPU workers vs. higher `voluntary_ctxt_switches` on I/O workers.
-
-7. **M6 — Benchmarking & Statistical Analysis + Full End-to-End Integration**
-   - Automated:
-     ```bash
-     python3 -m unittest tests/test_m6_bench.py tests/test_integration.py -v
-     ```
-   - CLI check:
-     ```bash
-     python3 -m minios bench
-     python3 analysis.py --dry-run
-     ```
-     *Expected*: 300 rows in `results/bench.csv`, per-workload policy recommendations with 95% CIs, Little's Law `HOLDS`, and Starvation/Aging summary (`80 -> 40` ticks).
+1. **[1] M0 — Process Management**: Load `workloads/sample.csv`, print the PCB table (`ps` with `FIRST_RUN`/`FINISH`/`PPID`), spawn/fork/kill processes, view `ps --tree`, inspect the state-transition log, or reset kernel state.
+2. **[2] M1 — CPU Scheduler**: Run `FCFS` (`5.75 / 11.25 / 5.75 / 3`), `SJF` (`5.25 / 10.75 / 5.25 / 3`), `SRTF` (`5.00 / 10.50 / 4.25 / 4`), `Round Robin (q=4)` (`9.25 / 14.75 / 4.00 / 6`), `Priority` (with `--preempt` / `--aging`), and `MLFQ` with optional live `--animate` playback.
+3. **[3] M2 — Synchronization Lab**: Run `Bounded-Buffer` (size 5), `Race Condition` (lost updates unlocked vs. `2,000,000` locked), `Dining Philosophers` (deadlock-free vs. `--deadlock` watchdog cycle detector), and `Readers-Writers` (writer priority).
+4. **[4] M3 — Banker's Algorithm & Deadlock Detection**: Load `workloads/bankers.txt` (`SAFE: <P1,P3,P4,P0,P2>`), test resource requests (`GRANTED` vs. `DENIED`), and run Wait-For Graph deadlock detection (`detect`).
+5. **[5] M4 — Memory & Virtual Memory**: Initialize contiguous memory, test `First`/`Best`/`Worst Fit` allocations, free blocks with hole coalescing, set page size (`4096`) and page tables (`5 2 7 1`), translate `9000` (`PAGE=2 OFFSET=808 FRAME=7 PHYSICAL=29480`) and `16400` (`INVALID`), inspect 4-entry LRU TLB/EAT, and run `FIFO`/`LRU`/`OPT`/Belady's anomaly.
+6. **[6] M5 — Linux Kernel Probe**: Run the 6-worker `/proc` & CFS experiment (1-core `taskset -c 0` or `--compare-cores`) and inspect `results/probe.csv` & `results/system.txt`.
+7. **[7] M6 — Benchmarking & Analysis**: Run the 300-run benchmark sweep (`results/bench.csv`), print the 95% CI statistical summary, and render PNG plots to `results/plots/`.
 
 ---
 
@@ -247,7 +141,7 @@ python3 -m unittest discover -s tests -p "test_*.py" -v
 
 ## Known Limitations
 
-1. **PNG Plotting Dependencies (`analysis.py`)**: Generating the three PNG charts in `results/plots/` (`avg_wt_by_algo.png`, `rr_quantum_sweep.png`, `metrics_tradeoff.png`) requires `pandas` and `matplotlib`, which are not installed in the default system Python environment here. Use `python3 analysis.py --dry-run` for full stdlib statistical output, or install `pandas` and `matplotlib` in a virtual environment to render PNGs.
+1. **PNG Plotting Dependencies (`analysis.py`)**: Generating the three PNG charts in `results/plots/` (`avg_wt_by_algo.png`, `rr_quantum_sweep.png`, `metrics_tradeoff.png`) requires `pandas` and `matplotlib` (installed via `python3-pandas` and `python3-matplotlib` on Ubuntu/Mint). On machines without them, `python3 analysis.py --dry-run` still prints the full stdlib statistical summary.
 2. **Real-Time Scheduling Privileges (`M5 probe --policy SCHED_RR|SCHED_FIFO`)**: Applying real-time Linux scheduling policies via `os.sched_setscheduler()` requires elevated privileges (`CAP_SYS_NICE` or `root`). Without those privileges, `probe` catches `OSError` (`EPERM`), falls back cleanly to `SCHED_OTHER`, and records a `Note:` in the output.
 3. **Linux `/proc` Requirement (M5)**: `minios/probe.py` reads `/proc/<pid>/status` and `/proc/<pid>/stat` and uses `os.sched_setaffinity`, `taskset`, `uname`, `ps`, and `pstree -p`; M5 is therefore Linux-specific (whereas M0–M4 and M6 are cross-platform pure Python).
 4. **No Memory Compaction Command (M4)**: `ContiguousMemoryManager` implements adjacent-hole coalescing on `free()` and external fragmentation reporting, but does not expose a `compact` command to relocate allocated segments.
