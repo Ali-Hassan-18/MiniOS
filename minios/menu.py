@@ -8,6 +8,8 @@ from typing import Callable, TextIO
 
 from minios.errors import CommandResult
 from minios.kernel import MiniOSKernel
+from minios.pcb import ProcessState
+from minios.scheduler import animate_gantt_pretty, schedule
 from minios.shell import MiniOSShell
 
 DEFAULT_SAMPLE_CSV = "workloads/sample.csv"
@@ -46,7 +48,7 @@ class MiniOSMenu:
     def _prompt(self, label: str, default: str | None = None) -> str:
         """Read one line from the user with optional default value and EOF/Ctrl-C safety."""
         # Lecture 2 (Ch. 2): Safe Interactive Terminal Input Handling
-        suffix = f" [{default}]" if default is not None else ""
+        suffix = f" [{default}]" if default is not None and default != "" else ""
         prompt_text = f"{label}{suffix}: "
         inp = self._in()
         out = self._out()
@@ -192,20 +194,43 @@ class MiniOSMenu:
                 return res.success
             return False
 
-        def run_algo(algo: str, extra: list[str] | None = None) -> None:
+        def _run_pretty_sched(
+            algo: str,
+            quantum: int | None = None,
+            preempt: bool = False,
+            aging: bool = False,
+            animate: bool = False,
+        ) -> None:
+            active = [
+                pcb
+                for pcb in self.kernel.process_table.get_all()
+                if pcb.state != ProcessState.TERMINATED
+            ]
+            try:
+                res = schedule(active, algo, quantum=quantum, preempt=preempt, aging=aging)
+            except Exception as exc:
+                self._write(f"\nERR SCHED: {exc}")
+                return
+            self._write()
+            if animate:
+                animate_gantt_pretty(res, stream=self._out(), delay=0.25)
+            else:
+                self._write(res.format_pretty())
+
+        def run_algo(algo: str, quantum: int | None = None) -> None:
             if not ensure_loaded_prompt():
                 return
-            tokens = ["sched", algo]
-            if extra:
-                tokens.extend(extra)
-            anim = self._prompt("Animate Gantt playback? (y/n)", "n").lower()
-            if anim in ("y", "yes"):
-                tokens.append("--animate")
-            self._run_tokens(tokens)
+            anim = self._prompt("Animate Gantt playback? (y/n)", "n").lower() in ("y", "yes")
+            _run_pretty_sched(algo, quantum=quantum, animate=anim)
 
         def do_rr() -> None:
-            quantum = self._prompt("Round-Robin time quantum", "4")
-            run_algo("rr", [quantum])
+            raw_q = self._prompt("Round-Robin time quantum", "4")
+            try:
+                quantum = int(raw_q)
+            except ValueError:
+                self._write(f"\nERR INVALID_ARG: 'quantum' must be an integer, got {raw_q!r}")
+                return
+            run_algo("rr", quantum=quantum)
 
         def do_priority_custom() -> None:
             if not ensure_loaded_prompt():
@@ -213,14 +238,7 @@ class MiniOSMenu:
             preempt = self._prompt("Preemptive? (y/n)", "y").lower() in ("y", "yes")
             aging = self._prompt("Enable aging? (y/n)", "y").lower() in ("y", "yes")
             anim = self._prompt("Animate Gantt playback? (y/n)", "n").lower() in ("y", "yes")
-            tokens = ["sched", "priority"]
-            if preempt:
-                tokens.append("--preempt")
-            if aging:
-                tokens.append("--aging")
-            if anim:
-                tokens.append("--animate")
-            self._run_tokens(tokens)
+            _run_pretty_sched("priority", preempt=preempt, aging=aging, animate=anim)
 
         options: list[tuple[str, Callable[[], None]]] = [
             ("FCFS (First-Come, First-Served)", lambda: run_algo("fcfs")),

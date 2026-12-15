@@ -86,6 +86,88 @@ class ScheduleResult:
             frames.append(f"GANTT: {prefix}")
         return frames
 
+    def format_gantt_box(self, limit: int | None = None, max_width: int = 76) -> str:
+        """Render a clean boxed ASCII Gantt chart with aligned tick timeline."""
+        # Lecture 6 (Ch. 5): Visual Boxed Gantt Chart Rendering
+        segments = self.gantt if limit is None else self.gantt[:limit]
+        if not segments:
+            return "(empty Gantt chart)"
+
+        rows: list[list[tuple[int, str, int, int]]] = []
+        current_row: list[tuple[int, str, int, int]] = []
+        current_w = 1
+        for start, label, end in segments:
+            dur = max(1, end - start)
+            cell_w = max(len(label) + 2, min(12, dur + 2), len(str(end)) + 2)
+            if current_row and current_w + cell_w + 1 > max_width:
+                rows.append(current_row)
+                current_row = []
+                current_w = 1
+            current_row.append((start, label, end, cell_w))
+            current_w += cell_w + 1
+        if current_row:
+            rows.append(current_row)
+
+        rendered_rows: list[str] = []
+        for row in rows:
+            border = "+" + "+".join("-" * cell_w for _, _, _, cell_w in row) + "+"
+            mid = "|" + "|".join(label.center(cell_w) for _, label, _, cell_w in row) + "|"
+            # Build tick timeline aligned directly beneath every '+' divider
+            timeline_chars = [" "] * (len(border) + 6)
+            pos = 0
+            first_start = str(row[0][0])
+            for ch_i, ch in enumerate(first_start):
+                timeline_chars[pos + ch_i] = ch
+            for _, _, end, cell_w in row:
+                pos += cell_w + 1
+                end_s = str(end)
+                write_pos = max(0, pos - len(end_s) + 1)
+                for ch_i, ch in enumerate(end_s):
+                    if write_pos + ch_i < len(timeline_chars):
+                        timeline_chars[write_pos + ch_i] = ch
+            timeline = "".join(timeline_chars).rstrip()
+            rendered_rows.extend([border, mid, border, timeline])
+        return "\n".join(rendered_rows)
+
+    def format_metrics_table(self) -> str:
+        """Render a properly aligned boxed per-process metrics table and summary."""
+        # Lecture 6 (Ch. 5): Formatted CPU Scheduling Metrics Table
+        headers = ["PID", "CT", "TAT", "WT", "RT"]
+        rows = [
+            [m.name, str(m.ct), str(m.tat), str(m.wt), str(m.rt)]
+            for m in self.process_metrics
+        ]
+        widths = [
+            max(len(headers[i]), *(len(r[i]) for r in rows))
+            for i in range(len(headers))
+        ]
+        sep = "+" + "+".join("-" * (w + 2) for w in widths) + "+"
+        hdr = "| " + " | ".join(headers[i].center(widths[i]) for i in range(len(headers))) + " |"
+        body = [
+            "| "
+            + " | ".join(
+                row[i].ljust(widths[i]) if i == 0 else row[i].rjust(widths[i])
+                for i in range(len(headers))
+            )
+            + " |"
+            for row in rows
+        ]
+        summary = (
+            f"Summary: AVG_WT={self.avg_wt:.2f} | "
+            f"AVG_TAT={self.avg_tat:.2f} | "
+            f"AVG_RT={self.avg_rt:.2f} | "
+            f"CPU_UTIL={self.cpu_util:.2f}% | "
+            f"THROUGHPUT={self.throughput:.2f} | "
+            f"SWITCHES={self.switches}"
+        )
+        return "\n".join([sep, hdr, sep, *body, sep, summary])
+
+    def format_pretty(self) -> str:
+        """Render the boxed Gantt chart, aligned metrics table, and summary."""
+        # Lecture 6 (Ch. 5): Pretty Interactive Scheduling Report
+        title = f"Gantt Chart ({self.algorithm.upper()}):" if self.algorithm else "Gantt Chart:"
+        return f"{title}\n{self.format_gantt_box()}\n\n{self.format_metrics_table()}"
+
 
 @dataclass
 class _SimProcess:
@@ -543,4 +625,42 @@ def animate_gantt(
     lines = result.format_output().splitlines()
     for line in lines[1:]:
         target.write(f"{line}\n")
+    target.flush()
+
+
+def animate_gantt_pretty(
+    result: ScheduleResult,
+    stream: TextIO | None = None,
+    delay: float = 0.25,
+) -> None:
+    """Animate the boxed ASCII Gantt chart in-place on TTYs, then print the aligned table."""
+    # Lecture 6 (Ch. 5): Live In-Place Boxed Gantt Animation
+    if delay < 0:
+        raise MiniOSError("INVALID_ARG", f"Animation delay must be >= 0, got {delay}")
+
+    target = sys.stdout if stream is None else stream
+    is_tty = bool(getattr(target, "isatty", lambda: False)())
+    title = f"Gantt Chart ({result.algorithm.upper()}):" if result.algorithm else "Gantt Chart:"
+
+    if not is_tty or not result.gantt:
+        target.write(f"{result.format_pretty()}\n")
+        target.flush()
+        return
+
+    target.write(f"{title}\n")
+    target.flush()
+    prev_lines = 0
+    for idx in range(1, len(result.gantt) + 1):
+        box = result.format_gantt_box(limit=idx)
+        box_lines = box.splitlines()
+        if prev_lines > 0:
+            target.write(f"\x1b[{prev_lines}A\r")
+        for ln in box_lines:
+            target.write(f"\x1b[2K{ln}\n")
+        target.flush()
+        prev_lines = len(box_lines)
+        if delay > 0 and idx < len(result.gantt):
+            time.sleep(delay)
+
+    target.write(f"\n{result.format_metrics_table()}\n")
     target.flush()
